@@ -1,19 +1,21 @@
 services:
   backend:
-    image: zimengxiong/excalidash-backend:latest
+    # Keep upgrades intentional. Override with EXCALIDASH_VERSION=<tag>.
+    image: zimengxiong/excalidash-backend:${EXCALIDASH_VERSION:-0.5.0}
     container_name: excalidash-backend
     environment:
       - DATABASE_URL=file:/app/prisma/dev.db
       - PORT=8000
       - NODE_ENV=production
-      - AUTH_MODE=${AUTH_MODE:-local}
+      - "AUTH_MODE=${AUTH_MODE:-local}"
+      - "FRONTEND_URL=${FRONTEND_URL:-http://localhost:6767}"
       # Keep disabled by default; only enable when a trusted proxy sanitizes forwarded headers.
-      - TRUST_PROXY=false
-      # Optional for single-instance deployments:
-      # if unset, backend auto-generates and persists one in the volume.
-      # Recommended to set explicitly for portability and multi-instance setups.
-      - JWT_SECRET=${JWT_SECRET}
-      - CSRF_SECRET=${CSRF_SECRET}
+      - "TRUST_PROXY=${TRUST_PROXY:-false}"
+      # Disable outbound release checks by default for private/home deployments.
+      - "UPDATE_CHECK_OUTBOUND=${UPDATE_CHECK_OUTBOUND:-false}"
+      # Required for portable, repeatable production deployments.
+      - "JWT_SECRET=${JWT_SECRET:?Set JWT_SECRET in .env. Generate one with: openssl rand -hex 32}"
+      - "CSRF_SECRET=${CSRF_SECRET:?Set CSRF_SECRET in .env. Generate one with: openssl rand -base64 32}"
       # Optional OIDC settings (required for AUTH_MODE=hybrid or oidc_enforced)
       # - OIDC_PROVIDER_NAME=Authentik
       # - OIDC_ISSUER_URL=https://auth.example.com/application/o/excalidash/
@@ -39,10 +41,15 @@ services:
       retries: 3
 
   frontend:
-    image: zimengxiong/excalidash-frontend:latest
+    # Keep upgrades intentional. Override with EXCALIDASH_VERSION=<tag>.
+    image: zimengxiong/excalidash-frontend:${EXCALIDASH_VERSION:-0.5.0}
     container_name: excalidash-frontend
     ports:
-      - "6767:80"
+      # Safer default: localhost only. For direct VPN access, set
+      # EXCALIDASH_HTTP_BIND=0.0.0.0:6767 or your VPN interface IP:6767.
+      - "${EXCALIDASH_HTTP_BIND:-127.0.0.1:6767}:80"
+    environment:
+      - BACKEND_URL=backend:8000
     depends_on:
       - backend
     networks:

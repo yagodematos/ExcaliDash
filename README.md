@@ -145,7 +145,13 @@ Prereqs: Docker + Docker Compose v2.
 
 ```bash
 # Download docker-compose.prod.yml
-curl -OL https://raw.githubusercontent.com/ZimengXiong/ExcaliDash/main/docker-compose.prod.yml
+curl -OL https://raw.githubusercontent.com/yagodematos/ExcaliDash/main/docker-compose.prod.yml
+curl -o .env https://raw.githubusercontent.com/yagodematos/ExcaliDash/main/.env.prod.example
+
+# Edit .env and set JWT_SECRET / CSRF_SECRET before starting.
+# Example generators:
+#   openssl rand -hex 32
+#   openssl rand -base64 32
 
 # Pull images
 docker compose -f docker-compose.prod.yml pull
@@ -156,7 +162,9 @@ docker compose -f docker-compose.prod.yml up -d
 # Access the frontend at localhost:6767
 ```
 
-For single-container deployments, `JWT_SECRET` can be omitted and will be auto-generated and persisted in the backend volume on first start. For portability and most production deployments, set a fixed `JWT_SECRET` explicitly.
+The production Compose file defaults to pinned image tag `0.5.0`, disables outbound update checks, and requires fixed `JWT_SECRET` / `CSRF_SECRET` values. Override `EXCALIDASH_VERSION` in `.env` when you intentionally upgrade images.
+
+By default, the frontend binds to `127.0.0.1:6767`. For direct VPN access, set `EXCALIDASH_HTTP_BIND` to your VPN interface IP and port, or `0.0.0.0:6767` if your firewall only permits VPN clients.
 
 By default, the provided Compose files set `TRUST_PROXY=false` for safer setup. Only set `TRUST_PROXY` to a positive hop count (for example, `1`) when requests always pass through a trusted reverse proxy that correctly sets forwarded headers.
 
@@ -169,10 +177,10 @@ By default, the provided Compose files set `TRUST_PROXY=false` for safer setup. 
 
 ```bash
 # Clone the repository (recommended)
-git clone git@github.com:ZimengXiong/ExcaliDash.git
+git clone git@github.com:yagodematos/ExcaliDash.git
 
 # or, clone with HTTPS
-# git clone https://github.com/ZimengXiong/ExcaliDash.git
+# git clone https://github.com/yagodematos/ExcaliDash.git
 
 docker compose build
 docker compose up -d
@@ -387,10 +395,11 @@ Base values are documented in `backend/.env.example`. Common ones to care about:
 | `DATABASE_URL`           | `file:/app/prisma/dev.db` | SQLite file or external DB URL.                                                     |
 | `FRONTEND_URL`           | `http://localhost:6767`   | Allowed frontend origin(s), comma-separated for multiple entries.                   |
 | `TRUST_PROXY`            | `false`                   | `false`, `true`, or hop count (for example `1`).                                    |
-| `JWT_SECRET`             | `change-this-secret...`   | Recommended in production so sessions remain stable across restarts and migrations. |
-| `CSRF_SECRET`            | `change-this-secret`      | Recommended in production so CSRF validation remains stable across restarts.        |
+| `JWT_SECRET`             | generated secret          | Required by the hardened production Compose file so sessions remain stable across restarts and migrations. |
+| `CSRF_SECRET`            | generated secret          | Required by the hardened production Compose file so CSRF validation remains stable across restarts.        |
 | `AUTH_MODE`              | `local`                   | `local`, `hybrid`, `oidc_enforced`.                                                 |
 | `ENFORCE_HTTPS_REDIRECT` | `true`                    | Set to `false` to disable the built-in HTTP→HTTPS redirect when your outer gateway handles it. |
+| `UPDATE_CHECK_OUTBOUND`  | `false`                   | Set to `true` to allow the backend to check GitHub releases for updates.             |
 
 </details>
 
@@ -405,10 +414,10 @@ For contributor workflow, `make dev` starts the app in local single-user mode so
 
 ```bash
 # Clone the repository (recommended)
-git clone git@github.com:ZimengXiong/ExcaliDash.git
+git clone git@github.com:yagodematos/ExcaliDash.git
 
 # or, clone with HTTPS
-# git clone https://github.com/ZimengXiong/ExcaliDash.git
+# git clone https://github.com/yagodematos/ExcaliDash.git
 ```
 
 </details>
